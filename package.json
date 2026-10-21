@@ -1,0 +1,20 @@
+{
+  "name": "rwt-server",
+  "version": "1.0.0",
+  "description": "This is an API server for RWT volunteer feature",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm test",
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "author": "Zach",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0",
+    "firebase-admin": "^13.10.0",
+    "resend": "^6.34.1"
+  }
+}
