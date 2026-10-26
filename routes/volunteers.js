@@ -3,6 +3,31 @@ const router = express.Router();
 
 const { db } = require("../firebase");
 
+// GET all volunteers
+router.get("/", async (req, res) => {
+  try {
+    const snapshot = await db.collection("volunteers").get();
+
+    const volunteers = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: volunteers.length,
+      volunteers,
+    });
+  } catch (error) {
+    console.error("Error fetching volunteers:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch volunteers",
+    });
+  }
+});
+
 // Register a volunteer
 router.post("/", async (req, res) => {
   try {
