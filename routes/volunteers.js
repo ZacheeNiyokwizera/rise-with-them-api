@@ -57,3 +57,34 @@ router.post("/", async (req, res) => {
 });
 
 module.exports = router;
+
+// GET one volunteer by Firestore document ID
+router.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const volunteerDoc = await db.collection("volunteers").doc(id).get();
+
+    if (!volunteerDoc.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "Volunteer not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      volunteer: {
+        id: volunteerDoc.id,
+        ...volunteerDoc.data(),
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching volunteer:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch volunteer",
+    });
+  }
+});
