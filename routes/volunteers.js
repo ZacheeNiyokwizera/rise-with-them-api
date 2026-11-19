@@ -1,5 +1,9 @@
 const express = require("express");
 const router = express.Router();
+const {
+  sendVolunteerConfirmation,
+  notifyAdmin,
+} = require("../services/emailServices");
 
 const { db } = require("../firebase");
 
@@ -39,6 +43,19 @@ router.post("/", async (req, res) => {
       lastName,
       email,
       createdAt: new Date(),
+    });
+
+        // Send emails
+    await sendVolunteerConfirmation({
+      firstName,
+      lastName,
+      email,
+    });
+
+    await notifyAdmin({
+      firstName,
+      lastName,
+      email,
     });
 
     res.status(201).json({
