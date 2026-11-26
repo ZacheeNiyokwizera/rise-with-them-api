@@ -1,5 +1,7 @@
 require("dotenv").config();
-
+console.log("FROM EMAIL:", process.env.FROM_EMAIL);
+console.log("ADMIN EMAIL:", process.env.ADMIN_EMAIL);
+console.log("RESEND API KEY LOADED:", Boolean(process.env.RESEND_API_KEY));
 const express = require("express");
 const cors = require("cors");
 const { db } = require("./firebase");
