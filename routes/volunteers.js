@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+
 const {
   sendVolunteerConfirmation,
   notifyAdmin,
@@ -35,45 +36,92 @@ router.get("/", async (req, res) => {
 // Register a volunteer
 router.post("/", async (req, res) => {
   try {
-    const { firstName, lastName, email } = req.body;
+    const { firstName, lastName, email, phone, address, region } = req.body;
+
+    // Validate required fields
+    if (!firstName?.trim() || !lastName?.trim() || !email?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "First name, last name and email are required.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address.",
+      });
+    }
+
+    // Prevent duplicate registrations
+    const existingVolunteer = await db
+      .collection("volunteers")
+      .where("email", "==", normalizedEmail)
+      .limit(1)
+      .get();
+
+    if (!existingVolunteer.empty) {
+      return res.status(409).json({
+        success: false,
+        message: "This email address is already registered.",
+      });
+    }
+
+    // Prepare volunteer details
+    const volunteer = {
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: normalizedEmail,
+      phone: phone?.trim() || "",
+      address: address?.trim() || "",
+      region: region?.trim() || "",
+      createdAt: new Date(),
+    };
 
     // Save volunteer to Firestore
-    const volunteerRef = await db.collection("volunteers").add({
-      firstName,
-      lastName,
-      email,
-      createdAt: new Date(),
-    });
+    const volunteerRef = await db.collection("volunteers").add(volunteer);
 
-        // Send emails
-    await sendVolunteerConfirmation({
-      firstName,
-      lastName,
-      email,
-    });
+    // Send emails separately so one failure doesn't block the other
+    const emailResults = {
+      welcomeEmailSent: false,
+      adminNotificationSent: false,
+    };
 
-    await notifyAdmin({
-      firstName,
-      lastName,
-      email,
-    });
+    try {
+      await sendVolunteerConfirmation(volunteer);
+      emailResults.welcomeEmailSent = true;
+    } catch (error) {
+      console.error("Welcome email could not be sent:", error.message);
+    }
 
-    res.status(201).json({
+    try {
+      await notifyAdmin(volunteer);
+      emailResults.adminNotificationSent = true;
+    } catch (error) {
+      console.error("Admin notification could not be sent:", error.message);
+    }
+
+    // Registration remains successful if an email fails
+    return res.status(201).json({
       success: true,
-      message: "Volunteer registered successfully",
+      message: "Volunteer registered successfully.",
       volunteerId: volunteerRef.id,
+      emails: emailResults,
     });
   } catch (error) {
     console.error("Volunteer registration error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: "Failed to register volunteer",
+      message: "Failed to register volunteer.",
     });
   }
 });
-
-module.exports = router;
 
 // GET one volunteer by Firestore document ID
 router.get("/:id", async (req, res) => {
@@ -89,7 +137,7 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       volunteer: {
         id: volunteerDoc.id,
@@ -99,9 +147,11 @@ router.get("/:id", async (req, res) => {
   } catch (error) {
     console.error("Error fetching volunteer:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to fetch volunteer",
     });
   }
 });
+
+module.exports = router;
