@@ -2,10 +2,12 @@ require("dotenv").config();
 console.log("FROM EMAIL:", process.env.FROM_EMAIL);
 console.log("ADMIN EMAIL:", process.env.ADMIN_EMAIL);
 console.log("RESEND API KEY LOADED:", Boolean(process.env.RESEND_API_KEY));
+
 const express = require("express");
 const cors = require("cors");
 const { db } = require("./firebase");
 const volunteerRoutes = require("./routes/volunteers");
+const partnershipRoutes = require("./routes/partnerships");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,6 +20,7 @@ app.use(
 
 app.use(express.json());
 app.use("/api/volunteers", volunteerRoutes);
+app.use("/api/partnerships", partnershipRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
