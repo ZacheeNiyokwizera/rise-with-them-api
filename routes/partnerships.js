@@ -66,6 +66,39 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+// DELETE - Remove a partnership enquiry
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const partnershipRef = db.collection("partnerships").doc(id);
+
+    const partnershipDoc = await partnershipRef.get();
+
+    if (!partnershipDoc.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "Partnership enquiry not found.",
+      });
+    }
+
+    await partnershipRef.delete();
+
+    return res.status(200).json({
+      success: true,
+      message: "Partnership enquiry deleted successfully.",
+      partnershipId: id,
+    });
+  } catch (error) {
+    console.error("Delete partnership error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete partnership enquiry.",
+    });
+  }
+});
+
 // POST - Register a new partnership inquiry
 router.post("/", async (req, res) => {
   try {
