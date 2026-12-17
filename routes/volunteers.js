@@ -154,4 +154,42 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+// DELETE a volunteer by Firestore document ID
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Find the volunteer
+    const volunteerRef = db.collection("volunteers").doc(id);
+    const volunteerDoc = await volunteerRef.get();
+
+    // Check if the volunteer exists
+    if (!volunteerDoc.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "Volunteer not found",
+      });
+    }
+
+    // Delete the volunteer
+    await volunteerRef.delete();
+
+    return res.status(200).json({
+      success: true,
+      message: "Volunteer deleted successfully",
+      volunteerId: id,
+    });
+
+  } catch (error) {
+    console.error("Error deleting volunteer:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete volunteer",
+    });
+  }
+});
+
+
+
 module.exports = router;
